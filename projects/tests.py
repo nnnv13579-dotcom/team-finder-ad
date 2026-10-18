@@ -80,7 +80,12 @@ class ProjectTests(TestCase):
         self.assertEqual(response.context["form"].initial["name"], self.project.name)
         self.project.participants.add(self.owner)
         created_at = self.project.created_at
-        response = self.client.post(self.edit_url, dict(self.data, status="closed", owner=self.other.pk))
+        response = self.client.post(
+            self.edit_url,
+            dict(
+                self.data,
+                status="closed",
+                owner=self.other.pk))
         self.assertRedirects(response, self.detail_url)
         self.project.refresh_from_db()
         self.assertEqual(self.project.name, self.data["name"])

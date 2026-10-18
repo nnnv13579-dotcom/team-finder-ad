@@ -65,7 +65,10 @@ class AuthenticationTests(TestCase):
     def test_registration_rejects_duplicate_email(self):
         self.create_user()
         response = self.client.post(reverse("users:register"), self.data)
-        self.assertFormError(response.context["form"], "email", "Пользователь с таким email уже существует.")
+        self.assertFormError(
+            response.context["form"],
+            "email",
+            "Пользователь с таким email уже существует.")
         self.assertEqual(User.objects.count(), 1)
 
     def test_registration_handles_duplicate_after_validation(self):
@@ -78,9 +81,11 @@ class AuthenticationTests(TestCase):
         self.assertEqual(User.objects.count(), 1)
 
     def test_registration_rejects_invalid_fields(self):
-        for field, value in (("email", "invalid"), ("name", "   "), ("surname", ""), ("name", "a" * 125)):
+        for field, value in (("email", "invalid"), ("name", "   "),
+                             ("surname", ""), ("name", "a" * 125)):
             with self.subTest(field=field, value=value):
-                response = self.client.post(reverse("users:register"), dict(self.data, **{field: value}))
+                response = self.client.post(reverse("users:register"),
+                                            dict(self.data, **{field: value}))
                 self.assertIn(field, response.context["form"].errors)
         self.assertFalse(User.objects.exists())
 
@@ -119,7 +124,9 @@ class AuthenticationTests(TestCase):
                 response = self.client.post(reverse("users:login"), dict(self.data, next=target))
                 self.assertRedirects(response, "/projects/list/")
                 self.client.logout()
-        response = self.client.post(reverse("users:login"), dict(self.data, next="/users/register/"))
+        response = self.client.post(
+            reverse("users:login"), dict(
+                self.data, next="/users/register/"))
         self.assertRedirects(response, "/users/register/")
 
     def test_logout_requires_post_and_clears_session(self):
@@ -137,7 +144,9 @@ class AuthenticationTests(TestCase):
             self.assertEqual(client.post(reverse(f"users:{name}"), self.data).status_code, 403)
         client.get(reverse("users:register"))
         token = client.cookies["csrftoken"].value
-        response = client.post(reverse("users:register"), dict(self.data, csrfmiddlewaretoken=token))
+        response = client.post(
+            reverse("users:register"), dict(
+                self.data, csrfmiddlewaretoken=token))
         self.assertRedirects(response, reverse("users:login"))
         response = client.post(reverse("users:login"), dict(self.data, csrfmiddlewaretoken=token))
         self.assertRedirects(response, "/projects/list/")
@@ -177,12 +186,25 @@ class ProfileTests(TestCase):
         self.assertContains(response, self.owner.avatar.url)
         self.assertNotContains(response, 'href="' + self.url + '"')
         self.client.force_login(self.owner)
-        self.assertContains(self.client.get(reverse("users:profile", args=[self.owner.pk])), self.url)
+        self.assertContains(
+            self.client.get(
+                reverse(
+                    "users:profile",
+                    args=[
+                        self.owner.pk])),
+            self.url)
 
     def test_missing_profile_and_post_to_public_profile(self):
         self.assertEqual(self.client.get("/users/999999999").status_code, 404)
         self.client.force_login(self.owner)
-        self.assertEqual(self.client.post(reverse("users:profile", args=[self.other.pk]), self.data).status_code, 405)
+        self.assertEqual(
+            self.client.post(
+                reverse(
+                    "users:profile",
+                    args=[
+                        self.other.pk]),
+                self.data).status_code,
+            405)
         self.other.refresh_from_db()
         self.assertEqual(self.other.name, "Иван")
 
@@ -220,7 +242,8 @@ class ProfileTests(TestCase):
         self.assertTrue(self.owner.check_password("Strong-password-482!"))
         self.assertEqual(self.owner.avatar.name, original_avatar)
         self.assertEqual(self.other.name, "Иван")
-        self.assertEqual(self.client.post(f"/users/{self.other.pk}/edit-profile/", self.data).status_code, 404)
+        self.assertEqual(self.client.post(
+            f"/users/{self.other.pk}/edit-profile/", self.data).status_code, 404)
 
     def test_invalid_fields_show_errors_without_saving(self):
         self.client.force_login(self.owner)
@@ -252,7 +275,11 @@ class ProfileTests(TestCase):
                 self.assertIn("phone", response.context["form"].errors)
         self.owner.phone = "+79991234567"
         self.owner.save(update_fields=["phone"])
-        self.assertRedirects(self.client.post(self.url, self.data), reverse("users:profile", args=[self.owner.pk]))
+        self.assertRedirects(
+            self.client.post(
+                self.url, self.data), reverse(
+                "users:profile", args=[
+                    self.owner.pk]))
 
     def test_optional_fields_and_maximum_lengths(self):
         self.client.force_login(self.owner)
@@ -261,7 +288,12 @@ class ProfileTests(TestCase):
             about="a" * 256, github_url="",
         ))
         self.assertRedirects(response, reverse("users:profile", args=[self.owner.pk]))
-        self.assertRedirects(self.client.post(self.url, dict(self.data, about="", github_url="")), reverse("users:profile", args=[self.owner.pk]))
+        self.assertRedirects(
+            self.client.post(
+                self.url, dict(
+                    self.data, about="", github_url="")), reverse(
+                "users:profile", args=[
+                    self.owner.pk]))
 
     def test_avatar_upload_and_replacement(self):
         self.client.force_login(self.owner)
@@ -281,7 +313,8 @@ class ProfileTests(TestCase):
     def test_rejects_invalid_avatar_and_keeps_existing_file(self):
         self.client.force_login(self.owner)
         original = self.owner.avatar.name
-        for name, content in (("avatar.png", b"not an image"), ("avatar.svg", b"<svg></svg>"), ("empty.png", b"")):
+        for name, content in (("avatar.png", b"not an image"),
+                              ("avatar.svg", b"<svg></svg>"), ("empty.png", b"")):
             upload = SimpleUploadedFile(name, content, content_type="image/png")
             response = self.client.post(self.url, dict(self.data, avatar=upload))
             self.assertIn("avatar", response.context["form"].errors)

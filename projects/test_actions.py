@@ -69,7 +69,10 @@ class ProjectActionTests(TestCase):
         self.assertEqual(self.project.status, "closed")
         self.assertEqual(self.client.post(self.action_url("complete")).status_code, 409)
         self.assertTrue(self.project.participants.filter(pk=self.owner.pk).exists())
-        self.assertNotContains(self.client.get(self.project.get_absolute_url()), 'id="complete-project-btn"')
+        self.assertNotContains(
+            self.client.get(
+                self.project.get_absolute_url()),
+            'id="complete-project-btn"')
 
     def test_complete_forbidden_for_nonowner(self):
         self.client.force_login(self.member)
@@ -108,5 +111,9 @@ class ProjectActionTests(TestCase):
         self.assertContains(response, 'id="complete-project-btn"')
         self.assertNotContains(response, " disabled")
         self.client.force_login(self.member)
-        self.assertContains(self.client.get(self.project.get_absolute_url()), 'id="participate-btn"')
-        self.assertEqual(self.client.post(self.action_url("participate").rstrip("/")).status_code, 200)
+        self.assertContains(
+            self.client.get(
+                self.project.get_absolute_url()),
+            'id="participate-btn"')
+        self.assertEqual(self.client.post(self.action_url(
+            "participate").rstrip("/")).status_code, 200)

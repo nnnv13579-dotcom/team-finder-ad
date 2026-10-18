@@ -143,10 +143,14 @@ class UserSkillsTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.owner)
         for url in (self.add_url, self.remove_url):
-            self.assertEqual(client.post(url, {"name": "Django"}, content_type="application/json").status_code, 403)
+            self.assertEqual(client.post(url, {"name": "Django"},
+                             content_type="application/json").status_code, 403)
         client.get(reverse("users:profile", args=[self.owner.pk]))
         token = client.cookies["csrftoken"].value
-        response = client.post(self.add_url, {"skill_id": self.skill.pk}, content_type="application/json", HTTP_X_CSRFTOKEN=token)
+        response = client.post(self.add_url,
+                               {"skill_id": self.skill.pk},
+                               content_type="application/json",
+                               HTTP_X_CSRFTOKEN=token)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(client.post(self.remove_url, HTTP_X_CSRFTOKEN=token).status_code, 200)
 

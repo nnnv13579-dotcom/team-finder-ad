@@ -82,7 +82,6 @@ class EmailAuthenticationForm(forms.Form):
         return self.user_cache
 
 
-
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = User

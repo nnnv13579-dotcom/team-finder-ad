@@ -15,6 +15,9 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AddConstraint(
             model_name='user',
-            constraint=models.UniqueConstraint(django.db.models.functions.text.Right('phone', 10), condition=models.Q(('phone', ''), _negated=True), name='user_phone_unique_number'),
+            constraint=models.UniqueConstraint(
+                django.db.models.functions.text.Right(
+                    'phone', 10), condition=models.Q(
+                    ('phone', ''), _negated=True), name='user_phone_unique_number'),
         ),
     ]

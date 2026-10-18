@@ -48,23 +48,31 @@ class FinalUserTests(TestCase):
         self.assertEqual(response.context["page_obj"].paginator.count, 14)
         self.assertEqual(len(response.context["page_obj"]), 12)
         self.assertEqual(response.context["page_obj"][0].email, "member12@example.com")
-        self.assertEqual(response.context["query_prefix"], urlencode({"skill": "c++ & python"}) + "&")
+        self.assertEqual(response.context["query_prefix"],
+                         urlencode({"skill": "c++ & python"}) + "&")
         self.assertContains(response, 'filter-chip active')
         response = self.client.get(reverse("users:list"), {"skill": "c++ & python", "page": 2})
         self.assertEqual(len(response.context["page_obj"]), 2)
         self.assertEqual(len({user.pk for user in response.context["page_obj"]}), 2)
-        self.assertEqual(self.client.get(reverse("users:list"), {"skill": "Python"}).context["page_obj"].paginator.count, 0)
+        self.assertEqual(
+            self.client.get(
+                reverse("users:list"), {
+                    "skill": "Python"}).context["page_obj"].paginator.count, 0)
 
     def test_empty_filter_results_and_bad_page(self):
         response = self.client.get(reverse("users:list"), {"skill": "<script>invalid</script>"})
         self.assertContains(response, "Пока нет участников")
         self.assertNotContains(response, "<script>invalid</script>")
         for page in ("invalid", "0", "-1", "99999"):
-            self.assertEqual(self.client.get(reverse("users:list"), {"page": page}).status_code, 404)
+            self.assertEqual(
+                self.client.get(
+                    reverse("users:list"), {
+                        "page": page}).status_code, 404)
 
     def test_skill_search_uses_prefix(self):
         self.assertEqual(self.client.get(reverse("users:skill_search"), {"q": "Python"}).json(), [])
-        self.assertEqual(len(self.client.get(reverse("users:skill_search"), {"q": "c++"}).json()), 1)
+        self.assertEqual(
+            len(self.client.get(reverse("users:skill_search"), {"q": "c++"}).json()), 1)
 
     def test_password_change_updates_hash_and_preserves_session(self):
         self.client.force_login(self.owner)
@@ -102,9 +110,17 @@ class FinalUserTests(TestCase):
         for email, phone in (("other@example.com", "89991234567"), ("OWNER@EXAMPLE.COM", "")):
             with self.assertRaises(IntegrityError):
                 with transaction.atomic():
-                    User.objects.create(email=email, phone=phone, name="Other", surname="Example", avatar="avatars/example.png")
+                    User.objects.create(
+                        email=email,
+                        phone=phone,
+                        name="Other",
+                        surname="Example",
+                        avatar="avatars/example.png")
         for index in range(2):
-            User.objects.create_user(email=f"empty{index}@example.com", name="Empty", surname="Example")
+            User.objects.create_user(
+                email=f"empty{index}@example.com",
+                name="Empty",
+                surname="Example")
 
     def test_admin_models_and_forms_work(self):
         admin = User.objects.create_superuser(
@@ -115,4 +131,10 @@ class FinalUserTests(TestCase):
         for name in ("users_user", "skills_skill", "projects_project"):
             self.assertEqual(self.client.get(reverse(f"admin:{name}_changelist")).status_code, 200)
         self.assertEqual(self.client.get(reverse("admin:users_user_add")).status_code, 200)
-        self.assertEqual(self.client.get(reverse("admin:users_user_change", args=[self.owner.pk])).status_code, 200)
+        self.assertEqual(
+            self.client.get(
+                reverse(
+                    "admin:users_user_change",
+                    args=[
+                        self.owner.pk])).status_code,
+            200)
