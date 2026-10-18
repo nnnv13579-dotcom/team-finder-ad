@@ -73,7 +73,6 @@ class AuthenticationTests(TestCase):
 
     def test_registration_handles_duplicate_after_validation(self):
         self.create_user()
-        # Имитируем появление email между проверкой формы и INSERT.
         with patch.object(RegistrationForm, "clean_email", return_value="anna@example.com"):
             response = self.client.post(reverse("users:register"), self.data)
         self.assertEqual(response.status_code, 200)

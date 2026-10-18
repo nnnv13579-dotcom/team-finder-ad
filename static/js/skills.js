@@ -1,4 +1,3 @@
-// Profile skills UI logic
 (function(){
   document.addEventListener("DOMContentLoaded", () => {
     const container = document.getElementById("skills-container");

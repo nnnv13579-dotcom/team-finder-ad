@@ -23,7 +23,6 @@ class RegisterView(FormView):
             with transaction.atomic():
                 form.save()
         except IntegrityError:
-            # Уникальный индекс защищает и от одновременных регистраций.
             if not User.objects.filter(email__iexact=form.cleaned_data["email"]).exists():
                 raise
             form.add_error("email", "Пользователь с таким email уже существует.")
@@ -39,7 +38,6 @@ class UserLoginView(LoginView):
 
 class UserLogoutView(LogoutView):
     next_page = "/projects/list/"
-    # После выхода всегда возвращаемся на главную, игнорируя next.
     redirect_field_name = None
 
 
@@ -56,7 +54,6 @@ class ProfileEditView(LoginRequiredMixin, UpdateView):
     login_url = reverse_lazy("users:login")
 
     def get_object(self, queryset=None):
-        # Идентификаторы из URL, GET и POST не определяют редактируемый профиль.
         return self.request.user
 
     def get_success_url(self):

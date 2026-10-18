@@ -25,7 +25,6 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        # Сначала проверяем все адреса: конфликт не должен оставлять частичные данные.
         existing = {}
         for email, *_ in DEMO_USERS:
             user = User.objects.filter(email__iexact=email).first()

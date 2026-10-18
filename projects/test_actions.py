@@ -54,7 +54,6 @@ class ProjectActionTests(TestCase):
         self.assertTrue(self.project.participants.filter(pk=self.owner.pk).exists())
 
     def test_closed_project_membership_follows_toggle_contract(self):
-        # ТЗ ограничивает завершение статусом open, но не ограничивает toggle-participate.
         self.project.status = "closed"
         self.project.save(update_fields=["status"])
         self.client.force_login(self.member)

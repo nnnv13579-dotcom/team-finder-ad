@@ -66,7 +66,6 @@ def skill_add(request, user_id):
                 {"error": "Название должно содержать от 1 до 124 символов."}, status=400
             )
         name = name.strip()
-        # get_or_create повторяет поиск при конфликте уникального индекса Lower(name).
         skill, created = Skill.objects.get_or_create(name__iexact=name, defaults={"name": name})
 
     added = not request.user.skills.filter(pk=skill.pk).exists()

@@ -45,7 +45,6 @@ class RegistrationForm(forms.Form):
         return cleaned_data
 
     def save(self):
-        # Телефон заполняется в профиле, аватар создаётся моделью при сохранении.
         return User.objects.create_user(
             email=self.cleaned_data["email"],
             password=self.cleaned_data["password"],
