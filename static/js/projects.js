@@ -7,6 +7,7 @@
         e.preventDefault();
         const projectId = completeBtn.dataset.id;
         if (!projectId) return;
+        completeBtn.disabled = true;
 
         fetch(`/projects/${projectId}/complete/`, {
           method: "POST",
@@ -16,7 +17,11 @@
           },
           body: JSON.stringify({})
         })
-        .then(response => response.json())
+        .then(async response => {
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || 'Не удалось завершить проект. Обновите страницу.');
+          return data;
+        })
         .then(data => {
           if (data.status === "ok") {
             const statusEl = document.querySelector(".project-status-black");
@@ -30,8 +35,9 @@
         })
         .catch(err => {
           console.error("Ошибка запроса:", err);
-          if (window.toast) window.toast("Ошибка сети", { type: 'error' });
-        });
+          if (window.toast) window.toast(err.message, { type: 'error' });
+        })
+        .finally(() => { completeBtn.disabled = false; });
       });
     }
 
@@ -47,6 +53,7 @@
       participateBtn.addEventListener("click", function(e) {
         e.preventDefault();
         if (!projectId) return;
+        participateBtn.disabled = true;
 
         fetch(`/projects/${projectId}/toggle-participate/`, {
           method: "POST",
@@ -56,7 +63,11 @@
           },
           body: JSON.stringify({})
         })
-        .then(resp => resp.json())
+        .then(async response => {
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || 'Не удалось изменить участие. Обновите страницу.');
+          return data;
+        })
         .then(data => {
           if (data.status !== "ok") {
             if (window.toast) window.toast("Ошибка при изменении участия", { type: 'error' });
@@ -73,18 +84,26 @@
             const a = document.createElement("a");
             a.href = `/users/${userId}`;
             a.id = `participant-${userId}`;
-            a.innerHTML = `
-              <div class="participant-item">
-                <img src="${userAvatar}" alt="Аватар" class="participant-avatar">
-                <div class="participant-info">
-                  <span class="participant-name">${userName}</span>
-                  <span class="participant-role">Участник</span>
-                </div>
-              </div>
-            `;
-            participantsList.appendChild(a);
+            const item = document.createElement('div');
+            item.className = 'participant-item';
+            const avatar = document.createElement('img');
+            avatar.src = userAvatar;
+            avatar.alt = 'Аватар';
+            avatar.className = 'participant-avatar';
+            const info = document.createElement('div');
+            info.className = 'participant-info';
+            const name = document.createElement('span');
+            name.className = 'participant-name';
+            name.textContent = userName;
+            const role = document.createElement('span');
+            role.className = 'participant-role';
+            role.textContent = 'Участник';
+            info.append(name, role);
+            item.append(avatar, info);
+            a.appendChild(item);
+            if (!document.getElementById(a.id)) participantsList.appendChild(a);
 
-            participantsCount.textContent = parseInt(participantsCount.textContent) + 1;
+            participantsCount.textContent = data.participants_count;
 
           } else {
             participateBtn.textContent = "Участвовать";
@@ -92,7 +111,7 @@
             const el = document.getElementById(`participant-${userId}`);
             if (el) el.remove();
 
-            const newCount = parseInt(participantsCount.textContent) - 1;
+            const newCount = data.participants_count;
             participantsCount.textContent = newCount;
 
             if (newCount === 0) {
@@ -105,8 +124,9 @@
         })
         .catch(err => {
           console.error("Ошибка запроса:", err);
-          if (window.toast) window.toast("Ошибка сети", { type: 'error' });
-        });
+          if (window.toast) window.toast(err.message, { type: 'error' });
+        })
+        .finally(() => { participateBtn.disabled = false; });
       });
     }
   });

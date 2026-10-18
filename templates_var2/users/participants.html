@@ -21,8 +21,8 @@
         <span class="filter-label">Фильтр по навыкам:</span>
         <div class="filter-chips">
             {% for skill in all_skills %}
-            <a href="?skill={{ skill }}"
-               class="filter-chip {% if active_skill == skill %}active{% endif %}">
+            <a href="?skill={{ skill|urlencode }}"
+               class="filter-chip {% if active_skill|lower == skill|lower %}active{% endif %}">
                 {{ skill }}
             </a>
             {% endfor %}
@@ -46,6 +46,9 @@
             <div class="participant-info">
                 <h3 class="participant-name">{{ participant.name }} {{ participant.surname }}</h3>
                 <p class="participant-role">{{ participant.about|truncatechars:80 }}</p>
+                <div class="participant-skills">
+                    {% for skill in participant.skills.all %}<span>{{ skill.name }}</span> {% endfor %}
+                </div>
             </div>
             <div class="participant-card-footer">
                 <a href="/users/{{ participant.id }}" class="white-button">

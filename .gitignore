@@ -1,4 +1,11 @@
 /team_finder/media/
+/media/
+.env.*
+!.env_example
+.data_audit_snapshot.json
+.agents/
+.codex/
+.aws/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

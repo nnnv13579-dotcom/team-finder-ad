@@ -56,10 +56,11 @@
                 {% include 'includes/svg/share.html' %}
             </a>
             {% if user.id == project.owner.id %}
-                <a href="/projects/{{ project.id }}/edit" class="black-button">
+                <a href="{% url 'projects:edit' project.pk %}" class="black-button">
                     {% include 'includes/svg/pen.html' %}
                     Редактировать
                 </a>
+                <a href="{% url 'projects:delete' project.pk %}" class="black-button">Удалить</a>
                 {% if project.status == "open" %}
                     <button class="black-button" id="complete-project-btn" data-id="{{ project.id }}">
                         Завершить проект

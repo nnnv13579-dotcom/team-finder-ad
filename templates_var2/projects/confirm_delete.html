@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Удаление проекта{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/create-project.css' %}">
+{% endblock %}
+{% block content %}
+<div class="project-create-container">
+    <h2>Удалить проект «{{ project.name }}»?</h2>
+    <form method="post">
+        {% csrf_token %}
+        <a href="{% url 'projects:detail' project.pk %}">Отмена</a>
+        <button type="submit">Удалить</button>
+    </form>
+</div>
+{% endblock %}

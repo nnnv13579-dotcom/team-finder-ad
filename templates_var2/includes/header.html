@@ -45,6 +45,7 @@
         </div>
     </div>
 </header>
+{% if request.user.is_authenticated %}
 <div id="userSidebar" class="user-sidebar">
     <div class="sidebar-content">
         <a href="/users/{{ request.user.id }}/"><span>{% include 'includes/svg/profile.html' %} Мой профиль</span></a>
@@ -56,6 +57,12 @@
             {% include 'includes/svg/share.html' %} Поделиться профилем
         </a>
         <hr class="sidebar-divider">
-        <a href="/users/logout/"><span style="color: #e7000b;">{% include 'includes/svg/leave.html' %} Выйти</span></a>
+        {% if request.user.is_authenticated %}
+        <form method="post" action="{% url 'users:logout' %}">
+            {% csrf_token %}
+            <button type="submit" style="color: #e7000b; background: none; border: 0; cursor: pointer; font: inherit;">{% include 'includes/svg/leave.html' %} Выйти</button>
+        </form>
+        {% endif %}
     </div>
 </div>
+{% endif %}

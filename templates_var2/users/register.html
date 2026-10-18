@@ -18,6 +18,7 @@
         </div>
         {{ form.email.label_tag }} {{ form.email }}
         {{ form.password.label_tag }} {{ form.password }}
+        {{ form.password_confirm.label_tag }} {{ form.password_confirm }}
         {% for error in form.errors.values %}
         <p style="color: red;">{{error}}</p>
         {% endfor %}

@@ -25,6 +25,25 @@
 
     if (!addBtn || !inputWrapper || !input || !suggestions) return;
 
+    const errorMessage = document.createElement('p');
+    errorMessage.setAttribute('role', 'alert');
+    container.after(errorMessage);
+
+    async function request(url, options) {
+      errorMessage.textContent = '';
+      try {
+        const response = await fetch(url, options);
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          errorMessage.textContent = data.error || 'Не удалось выполнить запрос. Обновите страницу и повторите попытку.';
+        }
+        return response;
+      } catch (error) {
+        errorMessage.textContent = 'Не удалось связаться с сервером.';
+        return { ok: false };
+      }
+    }
+
     addBtn.addEventListener("click", () => {
       addBtn.classList.add("hidden");
       inputWrapper.classList.remove("hidden");
@@ -44,9 +63,10 @@
         return;
       }
       t = setTimeout(async () => {
-        const res = await fetch(`${skillsUrl}?q=${encodeURIComponent(q)}`);
+        const res = await request(`${skillsUrl}?q=${encodeURIComponent(q)}`);
         if (!res.ok) return;
         const data = await res.json();
+        if (input.value.trim() !== q) return;
 
         suggestions.innerHTML = "";
         data.forEach(s => {
@@ -111,20 +131,28 @@
 
     container.addEventListener("click", async (e) => {
       if (e.target.classList.contains("remove-skill-btn")) {
+        e.target.disabled = true;
         const chip = e.target.closest(".skill-chip");
         const skillId = chip.dataset.id;
-        const res = await fetch(removeUrl(skillId), {
+        const res = await request(removeUrl(skillId), {
           method: "POST",
           headers: { "X-CSRFToken": getCookie("csrftoken") }
         });
         if (res.ok) {
           chip.remove();
+          if (!container.querySelector('.skill-chip')) {
+            const empty = document.createElement('span');
+            empty.className = 'skill-empty';
+            empty.textContent = 'Навыки не указаны';
+            container.insertBefore(empty, addBtn);
+          }
         }
+        e.target.disabled = false;
       }
     });
 
     async function addSkillById(skillId) {
-      const res = await fetch(addUrl, {
+      const res = await request(addUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -139,7 +167,7 @@
     }
 
     async function addSkillByName(name) {
-      const res = await fetch(addUrl, {
+      const res = await request(addUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -159,7 +187,14 @@
       const chip = document.createElement("span");
       chip.className = "skill-chip";
       chip.dataset.id = id;
-      chip.innerHTML = `${name} <button type="button" class="remove-skill-btn" aria-label="Удалить" title="Удалить">×</button>`;
+      chip.textContent = name + ' ';
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'remove-skill-btn';
+      removeBtn.setAttribute('aria-label', 'Удалить');
+      removeBtn.title = 'Удалить';
+      removeBtn.textContent = '×';
+      chip.appendChild(removeBtn);
 
       container.insertBefore(chip, addBtn);
 
