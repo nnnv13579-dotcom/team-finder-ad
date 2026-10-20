@@ -1,12 +1,12 @@
 from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
-from skills.models import Skill
-
+from users.models import Skill
 
 User = get_user_model()
 
@@ -76,9 +76,11 @@ class UserSkillsTests(TestCase):
         self.assertEqual(self.post({"name": "PYTHON"}).json()["id"], self.skill.pk)
 
     def test_database_prevents_case_duplicates(self):
+        with self.assertRaises(ValidationError):
+            Skill(name="PYTHON").full_clean()
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
-                Skill.objects.create(name="PYTHON")
+                Skill.objects.create(name="Python")
 
     def test_remove_requires_membership_and_keeps_shared_skill(self):
         self.owner.skills.add(self.skill)
@@ -95,8 +97,8 @@ class UserSkillsTests(TestCase):
     def test_changes_require_login(self):
         for url in (self.add_url, self.remove_url):
             response = self.post({"skill_id": self.skill.pk}, url)
-            self.assertEqual(response.status_code, 401)
-            self.assertIn("error", response.json())
+            self.assertEqual(response.status_code, 302)
+            self.assertTrue(response.url.startswith(reverse("users:login")))
 
     def test_changes_require_owner(self):
         self.owner.skills.add(self.skill)

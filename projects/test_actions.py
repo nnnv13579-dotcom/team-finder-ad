@@ -6,7 +6,6 @@ from django.urls import reverse
 
 from .models import Project
 
-
 User = get_user_model()
 
 
@@ -83,7 +82,9 @@ class ProjectActionTests(TestCase):
         for name in ("complete", "participate"):
             url = self.action_url(name)
             self.assertEqual(self.client.get(url).status_code, 405)
-            self.assertEqual(self.client.post(url).status_code, 401)
+            response = self.client.post(url)
+            self.assertEqual(response.status_code, 302)
+            self.assertTrue(response.url.startswith(reverse("users:login")))
 
     def test_missing_and_invalid_ids(self):
         self.client.force_login(self.owner)
@@ -114,5 +115,6 @@ class ProjectActionTests(TestCase):
             self.client.get(
                 self.project.get_absolute_url()),
             'id="participate-btn"')
-        self.assertEqual(self.client.post(self.action_url(
-            "participate").rstrip("/")).status_code, 200)
+        self.assertEqual(self.client.get(self.action_url(
+            "participate").rstrip("/")).status_code, 301)
+        self.assertEqual(self.client.post(self.action_url("participate")).status_code, 200)

@@ -12,7 +12,7 @@
 <div class="project-container">
     <div class="project-card">
         <div class="project-card-header">
-            <a href="/users/{{ project.owner.id }}">
+            <a href="{% url 'users:profile' project.owner.id %}">
                 <div class="project-card-header-left">
                     {% if project.owner.avatar %}
                         <img src="{{ project.owner.avatar.url }}" alt="Аватар автора" class="project-author-avatar">
@@ -27,13 +27,7 @@
             </a>
             <div class="project-card-header-right">
                 <span class="project-status-black">
-                    {% if project.status == "open" %}
-                        Открыт
-                    {% elif project.status == "closed" %}
-                        Закрыт
-                    {% else %}
-                        {{ project.status }}
-                    {% endif %}
+                    {{ project.get_status_display }}
                 </span>
             </div>
         </div>
@@ -52,7 +46,7 @@
         <div class="project-actions">
             <a href="#"
                class="black-button black-button-share share-button"
-               data-url="/projects/{{ project.id }}">
+               data-url="{% url 'projects:detail' project.id %}">
                 {% include 'includes/svg/share.html' %}
             </a>
             {% if user.id == project.owner.id %}
@@ -61,14 +55,17 @@
                     Редактировать
                 </a>
                 <a href="{% url 'projects:delete' project.pk %}" class="black-button">Удалить</a>
-                {% if project.status == "open" %}
-                    <button class="black-button" id="complete-project-btn" data-id="{{ project.id }}">
+                {% if project.is_open %}
+                    <button class="black-button" id="complete-project-btn"
+                            data-url="{% url 'projects:complete' project.id %}">
                         Завершить проект
                     </button>
                 {% endif %}
             {% else %}
                 {% if user.is_authenticated %}
                     <button id="participate-btn" class="black-button"
+                            data-url="{% url 'projects:participate' project.id %}"
+                            data-user-url="{% url 'users:profile' request.user.id %}"
                             data-project="{{ project.id }}"
                             data-user-id="{{ request.user.id }}"
                             data-user-name="{{ request.user.name }} {{ request.user.surname }}"
@@ -90,7 +87,7 @@
     <h3>Участники проекта (<span id="participants-count" style="display:inline">{{ project.participants.all|length }}</span>)</h3>
     <div id="participants-list" class="participants-list">
         {% for member in project.participants.all %}
-        <a href="/users/{{ member.id }}" id="participant-{{ member.id }}">
+        <a href="{% url 'users:profile' member.id %}" id="participant-{{ member.id }}">
             <div class="participant-item">
                 {% if member.avatar %}
                     <img src="{{ member.avatar.url }}" alt="Аватар" class="participant-avatar">

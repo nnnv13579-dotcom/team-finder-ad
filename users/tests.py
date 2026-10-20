@@ -1,5 +1,5 @@
-from pathlib import Path
 from io import BytesIO
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -10,7 +10,6 @@ from django.urls import reverse
 from PIL import Image
 
 from .forms import RegistrationForm
-
 
 User = get_user_model()
 
@@ -194,7 +193,7 @@ class ProfileTests(TestCase):
             self.url)
 
     def test_missing_profile_and_post_to_public_profile(self):
-        self.assertEqual(self.client.get("/users/999999999").status_code, 404)
+        self.assertEqual(self.client.get("/users/999999999/").status_code, 404)
         self.client.force_login(self.owner)
         self.assertEqual(
             self.client.post(

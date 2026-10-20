@@ -3,19 +3,8 @@
     const container = document.getElementById("skills-container");
     if (!container) return;
 
-    const projectId = container.dataset.projectId;
-    const userId = container.dataset.userId;
-
-    let skillsUrl, addUrl, removeUrl;
-    if (userId) {
-      skillsUrl = `/users/skills/`;
-      addUrl = `/users/${userId}/skills/add/`;
-      removeUrl = (skillId) => `/users/${userId}/skills/${skillId}/remove/`;
-    } else {
-      skillsUrl = `/projects/skills/`;
-      addUrl = `/projects/${projectId}/skills/add/`;
-      removeUrl = (skillId) => `/projects/${projectId}/skills/${skillId}/remove/`;
-    }
+    const skillsUrl = container.dataset.searchUrl;
+    const addUrl = container.dataset.addUrl;
 
     const addBtn = document.getElementById("add-skill-btn");
     const inputWrapper = document.getElementById("skill-input-wrapper");
@@ -32,6 +21,10 @@
       errorMessage.textContent = '';
       try {
         const response = await fetch(url, options);
+        if (response.redirected) {
+          window.location.assign(response.url);
+          return { ok: false };
+        }
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
           errorMessage.textContent = data.error || 'Не удалось выполнить запрос. Обновите страницу и повторите попытку.';
@@ -133,7 +126,7 @@
         e.target.disabled = true;
         const chip = e.target.closest(".skill-chip");
         const skillId = chip.dataset.id;
-        const res = await request(removeUrl(skillId), {
+        const res = await request(e.target.dataset.removeUrl, {
           method: "POST",
           headers: { "X-CSRFToken": getCookie("csrftoken") }
         });
@@ -161,7 +154,7 @@
       });
       if (res.ok) {
         const skill = await res.json();
-        appendChip(skill.id, skill.name);
+        appendChip(skill.id, skill.name, skill.remove_url);
       }
     }
 
@@ -176,11 +169,11 @@
       });
       if (res.ok) {
         const skill = await res.json();
-        appendChip(skill.id, skill.name);
+        appendChip(skill.id, skill.name, skill.remove_url);
       }
     }
 
-    function appendChip(id, name) {
+    function appendChip(id, name, removeUrl) {
       if (container.querySelector(`.skill-chip[data-id="${id}"]`)) return;
 
       const chip = document.createElement("span");
@@ -190,6 +183,7 @@
       const removeBtn = document.createElement('button');
       removeBtn.type = 'button';
       removeBtn.className = 'remove-skill-btn';
+      removeBtn.dataset.removeUrl = removeUrl;
       removeBtn.setAttribute('aria-label', 'Удалить');
       removeBtn.title = 'Удалить';
       removeBtn.textContent = '×';

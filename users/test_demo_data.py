@@ -7,9 +7,9 @@ from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 
 from projects.models import Project
-from skills.models import Skill
-from .management.commands.create_demo_data import DEMO_USERS
+from users.models import Skill
 
+from .management.commands.create_demo_data import DEMO_USERS
 
 User = get_user_model()
 
@@ -45,12 +45,12 @@ class DemoDataTests(TestCase):
 
     def test_repeated_command_keeps_accounts_passwords_and_projects(self):
         call_command("create_demo_data", stdout=StringIO())
-        users = list(User.objects.order_by("pk").values())
-        projects = list(Project.objects.order_by("pk").values())
+        users = list(User.objects.order_by("email").values())
+        projects = list(Project.objects.order_by("name").values())
         output = StringIO()
         call_command("create_demo_data", stdout=output)
-        self.assertEqual(users, list(User.objects.order_by("pk").values()))
-        self.assertEqual(projects, list(Project.objects.order_by("pk").values()))
+        self.assertEqual(users, list(User.objects.order_by("email").values()))
+        self.assertEqual(projects, list(Project.objects.order_by("name").values()))
         self.assertNotIn("@teamfinder.invalid: ", output.getvalue())
 
     def test_email_collision_leaves_all_existing_data_untouched(self):

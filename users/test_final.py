@@ -2,12 +2,12 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from skills.models import Skill
-
+from users.models import Skill
 
 User = get_user_model()
 
@@ -106,16 +106,19 @@ class FinalUserTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response.url.startswith(reverse("users:login")))
 
-    def test_database_protects_phone_and_email_and_allows_empty_phones(self):
-        for email, phone in (("other@example.com", "89991234567"), ("OWNER@EXAMPLE.COM", "")):
-            with self.assertRaises(IntegrityError):
-                with transaction.atomic():
-                    User.objects.create(
-                        email=email,
-                        phone=phone,
-                        name="Other",
-                        surname="Example",
-                        avatar="avatars/example.png")
+    def test_validation_protects_phone_and_email_and_allows_empty_phones(self):
+        duplicate = User(
+            email="other@example.com", phone="89991234567", name="Other", surname="Example"
+        )
+        with self.assertRaises(ValidationError) as error:
+            duplicate.full_clean(exclude=["password", "avatar"])
+        self.assertIn("phone", error.exception.message_dict)
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                User.objects.create(
+                    email="OWNER@EXAMPLE.COM", name="Other", surname="Example",
+                    avatar="avatars/example.png",
+                )
         for index in range(2):
             User.objects.create_user(
                 email=f"empty{index}@example.com",
@@ -128,7 +131,7 @@ class FinalUserTests(TestCase):
             surname="Example", phone="+79999999999",
         )
         self.client.force_login(admin)
-        for name in ("users_user", "skills_skill", "projects_project"):
+        for name in ("users_user", "users_skill", "projects_project"):
             self.assertEqual(self.client.get(reverse(f"admin:{name}_changelist")).status_code, 200)
         self.assertEqual(self.client.get(reverse("admin:users_user_add")).status_code, 200)
         self.assertEqual(

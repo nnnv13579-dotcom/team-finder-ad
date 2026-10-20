@@ -4,9 +4,9 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from core.constants import ProjectStatus
 from projects.models import Project
-from skills.models import Skill
-
+from users.models import Skill
 
 User = get_user_model()
 DEMO_MARKER = "Демонстрационный аккаунт TeamFinder: create_demo_data."
@@ -55,7 +55,7 @@ class Command(BaseCommand):
             if not user.owned_projects.exists():
                 project = Project.objects.create(
                     name=project_name, description="Вымышленный проект для проверки TeamFinder.",
-                    owner=user, status="open",
+                    owner=user, status=ProjectStatus.OPEN,
                 )
                 project.participants.add(user)
                 created_projects += 1

@@ -1,5 +1,6 @@
 /team_finder/media/
 /media/
+/.local-backups/
 .env.*
 !.env_example
 .data_audit_snapshot.json

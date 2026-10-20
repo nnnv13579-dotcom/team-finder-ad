@@ -1,12 +1,12 @@
+from datetime import timedelta
 from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
-from django.test import Client, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import Project
-
 
 User = get_user_model()
 
@@ -45,8 +45,12 @@ class ProjectTests(TestCase):
         self.assertNotContains(response, self.delete_url)
 
     def test_list_pagination_and_order(self):
+        created_at = timezone.now()
         for index in range(12):
-            Project.objects.create(name=f"Проект {index}", owner=self.owner)
+            project = Project.objects.create(name=f"Проект {index}", owner=self.owner)
+            Project.objects.filter(id=project.id).update(
+                created_at=created_at + timedelta(seconds=index + 1),
+            )
         response = self.client.get(reverse("projects:list"))
         self.assertEqual(len(response.context["page_obj"]), 12)
         self.assertEqual(response.context["page_obj"][0].name, "Проект 11")
@@ -141,7 +145,7 @@ class ProjectTests(TestCase):
 
     def test_missing_projects(self):
         self.client.force_login(self.owner)
-        for url in ("/projects/999999", "/projects/999999/edit/", "/projects/999999/delete/"):
+        for url in ("/projects/999999/", "/projects/999999/edit/", "/projects/999999/delete/"):
             self.assertEqual(self.client.get(url).status_code, 404)
 
     def test_csrf_protection(self):

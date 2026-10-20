@@ -4,11 +4,11 @@
     if (completeBtn) {
       completeBtn.addEventListener("click", function(e) {
         e.preventDefault();
-        const projectId = completeBtn.dataset.id;
-        if (!projectId) return;
+        const url = completeBtn.dataset.url;
+        if (!url) return;
         completeBtn.disabled = true;
 
-        fetch(`/projects/${projectId}/complete/`, {
+        fetch(url, {
           method: "POST",
           headers: {
             "X-CSRFToken": window.getCookie ? window.getCookie("csrftoken") : "",
@@ -17,6 +17,10 @@
           body: JSON.stringify({})
         })
         .then(async response => {
+          if (response.redirected) {
+            window.location.assign(response.url);
+            throw new Error('Необходим вход в аккаунт.');
+          }
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(data.error || 'Не удалось завершить проект. Обновите страницу.');
           return data;
@@ -45,16 +49,16 @@
     const participantsCount = document.getElementById("participants-count");
     if (participateBtn && participantsList && participantsCount) {
       const userId = participateBtn.dataset.userId || null;
-      const projectId = participateBtn.dataset.project;
+      const url = participateBtn.dataset.url;
       const userName = participateBtn.dataset.userName || "";
       const userAvatar = participateBtn.dataset.userAvatar || "";
 
       participateBtn.addEventListener("click", function(e) {
         e.preventDefault();
-        if (!projectId) return;
+        if (!url) return;
         participateBtn.disabled = true;
 
-        fetch(`/projects/${projectId}/toggle-participate/`, {
+        fetch(url, {
           method: "POST",
           headers: {
             "X-CSRFToken": window.getCookie ? window.getCookie("csrftoken") : "",
@@ -63,6 +67,10 @@
           body: JSON.stringify({})
         })
         .then(async response => {
+          if (response.redirected) {
+            window.location.assign(response.url);
+            throw new Error('Необходим вход в аккаунт.');
+          }
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(data.error || 'Не удалось изменить участие. Обновите страницу.');
           return data;
@@ -81,7 +89,7 @@
             if (noParticipants) noParticipants.remove();
 
             const a = document.createElement("a");
-            a.href = `/users/${userId}`;
+            a.href = participateBtn.dataset.userUrl;
             a.id = `participant-${userId}`;
             const item = document.createElement('div');
             item.className = 'participant-item';

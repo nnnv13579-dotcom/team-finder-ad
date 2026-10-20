@@ -42,7 +42,7 @@
         <div class="profile-actions">
             <a href="#"
                class="black-button black-button-share share-button"
-               data-url="/users/{{ user.id }}">
+               data-url="{% url 'users:profile' user.id %}">
                 {% include 'includes/svg/share.html' %}
             </a>
             {% if request.user.id == user.id %}
@@ -50,7 +50,7 @@
                 {% include 'includes/svg/pen.html' %}
                 Редактировать
             </a>
-            <a href="/projects/create-project" class="black-button">
+            <a href="{% url 'projects:create' %}" class="black-button">
                 {% include 'includes/svg/plus.html' %}
                 Добавить проект
             </a>
@@ -60,12 +60,16 @@
 
     <h3>Навыки</h3>
     <div class="profile-skills">
-        <div id="skills-container" class="skills-container" data-user-id="{{ user.id }}">
+        <div id="skills-container" class="skills-container" data-user-id="{{ user.id }}"
+             data-search-url="{% url 'users:skill_search' %}"
+             data-add-url="{% url 'users:skill_add' user.id %}">
             {% for skill in user.skills.all %}
                 <span class="skill-chip" data-id="{{ skill.id }}">
                     {{ skill.name }}
                     {% if request.user.id == user.id %}
-                        <button type="button" class="remove-skill-btn" aria-label="Удалить" title="Удалить">×</button>
+                        <button type="button" class="remove-skill-btn" aria-label="Удалить"
+                                data-remove-url="{% url 'users:skill_remove' user.id skill.id %}"
+                                title="Удалить">×</button>
                     {% endif %}
                 </span>
             {% empty %}
@@ -88,15 +92,9 @@
         {% for project in user.owned_projects.all %}
         <div class="collapsed-project-card">
             <div class="collapsed-project-card-header">
-                <h4><a href="/projects/{{ project.id }}">{{ project.name }}</a></h4>
+                <h4><a href="{% url 'projects:detail' project.id %}">{{ project.name }}</a></h4>
                 <span class="project-status-black">
-                    {% if project.status == "open" %}
-                        Открыт
-                    {% elif project.status == "closed" %}
-                        Закрыт
-                    {% else %}
-                        {{ project.status }}
-                    {% endif %}
+                    {{ project.get_status_display }}
                 </span>
             </div>
             <div class="collapsed-project-card-body">

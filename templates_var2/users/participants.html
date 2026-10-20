@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% url 'users:list' as user_list_url %}
 
 {% block title %}Участники{% endblock %}
 
@@ -27,7 +28,7 @@
             </a>
             {% endfor %}
             {% if active_skill %}
-            <a href="/users/list" class="filter-reset">Сбросить</a>
+            <a href="{% url 'users:list' %}" class="filter-reset">Сбросить</a>
             {% endif %}
         </div>
     </div>
@@ -51,7 +52,7 @@
                 </div>
             </div>
             <div class="participant-card-footer">
-                <a href="/users/{{ participant.id }}" class="white-button">
+                <a href="{% url 'users:profile' participant.id %}" class="white-button">
                     {% include 'includes/svg/eye.html' %} Посмотреть контакты
                 </a>
             </div>
@@ -76,7 +77,7 @@
     </div>
     {% endif %}
     {% else %}
-    {% include 'includes/empty-project-card.html' with empty_title="Пока нет участников" empty_message="Попробуйте сбросить фильтр по навыкам" button_link="/users/list" button_text="Сбросить" %}
+    {% include 'includes/empty-project-card.html' with empty_title="Пока нет участников" empty_message="Попробуйте сбросить фильтр по навыкам" button_link=user_list_url button_text="Сбросить" %}
     {% endif %}
 </div>
 {% endblock %}

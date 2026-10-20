@@ -1,17 +1,16 @@
-import re
-from urllib.parse import urlsplit
-
 from django import forms
 from django.contrib.auth import authenticate, get_user_model, password_validation
 
+from core.constants import EMAIL_MAX_LENGTH, NAME_MAX_LENGTH, PHONE_DIGITS
+from core.validators import normalize_phone, validate_github_url
 
 User = get_user_model()
 
 
 class RegistrationForm(forms.Form):
-    name = forms.CharField(label="Имя", max_length=124)
-    surname = forms.CharField(label="Фамилия", max_length=124)
-    email = forms.EmailField(label="Email", max_length=254)
+    name = forms.CharField(label="Имя", max_length=NAME_MAX_LENGTH)
+    surname = forms.CharField(label="Фамилия", max_length=NAME_MAX_LENGTH)
+    email = forms.EmailField(label="Электронная почта", max_length=EMAIL_MAX_LENGTH)
     password = forms.CharField(
         label="Пароль", strip=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
@@ -54,7 +53,7 @@ class RegistrationForm(forms.Form):
 
 
 class EmailAuthenticationForm(forms.Form):
-    email = forms.EmailField(label="Email", max_length=254)
+    email = forms.EmailField(label="Электронная почта", max_length=EMAIL_MAX_LENGTH)
     password = forms.CharField(
         label="Пароль", strip=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
@@ -87,10 +86,8 @@ class ProfileForm(forms.ModelForm):
         fields = ["name", "surname", "avatar", "phone", "github_url", "about"]
 
     def clean_phone(self):
-        phone = self.cleaned_data["phone"]
-        if not re.fullmatch(r"(?:8[0-9]{10}|\+7[0-9]{10})", phone):
-            raise forms.ValidationError("Введите телефон в формате 8XXXXXXXXXX или +7XXXXXXXXXX.")
-        national_number = phone[-10:]
+        phone = normalize_phone(self.cleaned_data["phone"])
+        national_number = phone[-PHONE_DIGITS:]
         aliases = [f"8{national_number}", f"+7{national_number}"]
         if User.objects.exclude(pk=self.instance.pk).filter(phone__in=aliases).exists():
             raise forms.ValidationError("Этот телефон уже используется другим пользователем.")
@@ -98,8 +95,5 @@ class ProfileForm(forms.ModelForm):
 
     def clean_github_url(self):
         url = self.cleaned_data["github_url"]
-        if url:
-            parsed = urlsplit(url)
-            if parsed.scheme not in ("http", "https") or parsed.hostname != "github.com":
-                raise forms.ValidationError("Укажите ссылку на github.com.")
+        validate_github_url(url)
         return url
