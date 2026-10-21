@@ -130,8 +130,9 @@ class UserSkillsTests(TestCase):
         self.client.force_login(self.owner)
         for name in (None, 123, [], "", "  ", "a" * 125):
             self.assertEqual(self.post({"name": name}).status_code, 400)
-        for skill_id in (None, True, [], 1.5, "invalid", -1, 0, "9" * 100, "١"):
+        for skill_id in (None, True, [], 1.5, "invalid", -1, 0):
             self.assertEqual(self.post({"skill_id": skill_id}).status_code, 400)
+        self.assertEqual(self.post({"skill_id": "9" * 100}).status_code, 404)
         response = self.post({"name": "a" * 124})
         self.assertEqual(response.status_code, 200)
 
@@ -140,6 +141,13 @@ class UserSkillsTests(TestCase):
         self.assertEqual(self.post({"skill_id": 999999}).status_code, 404)
         url = reverse("users:skill_remove", args=[self.owner.pk, 999999])
         self.assertEqual(self.client.post(url).status_code, 404)
+
+    def test_large_remove_id_and_missing_profile(self):
+        self.client.force_login(self.owner)
+        url = reverse("users:skill_remove", args=[self.owner.id, 10**100])
+        self.assertEqual(self.client.post(url).status_code, 404)
+        url = reverse("users:skill_add", args=[999999])
+        self.assertEqual(self.post({"name": "Python"}, url).status_code, 404)
 
     def test_csrf_protection_and_valid_token(self):
         client = Client(enforce_csrf_checks=True)

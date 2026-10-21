@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from users.models import Skill
@@ -37,6 +37,39 @@ class FinalUserTests(TestCase):
         self.assertContains(response, reverse("users:profile", args=[self.owner.pk]))
         self.assertContains(response, "C++ &amp; Python")
         self.assertEqual(list(response.context["participants"]), [self.owner])
+
+    def test_empty_filter_reset_link_for_guest_and_user(self):
+        list_url = reverse("users:list")
+        for authenticated in (False, True):
+            with self.subTest(authenticated=authenticated):
+                client = Client()
+                if authenticated:
+                    client.force_login(self.owner)
+                response = client.get(list_url, {"skill": "Missing skill"})
+                self.assertContains(
+                    response, f'<a href="{list_url}" class="black-button">Сбросить</a>',
+                    html=True,
+                )
+                self.assertNotContains(response, "window.location.href=''")
+                unfiltered = client.get(list_url)
+                self.assertEqual(list(unfiltered.context["participants"]), [self.owner])
+
+    def test_participant_name_and_contact_button_link_to_profile(self):
+        profile_url = reverse("users:profile", args=[self.owner.id])
+        for authenticated in (False, True):
+            with self.subTest(authenticated=authenticated):
+                client = Client()
+                if authenticated:
+                    client.force_login(self.owner)
+                response = client.get(reverse("users:list"))
+                self.assertContains(
+                    response,
+                    '<h3 class="participant-name">'
+                    f'<a href="{profile_url}">{self.owner.get_full_name()}</a></h3>',
+                    html=True,
+                )
+                self.assertContains(response, f'<a href="{profile_url}" class="white-button">')
+                self.assertEqual(client.get(profile_url).status_code, 200)
 
     def test_filter_is_case_insensitive_exact_and_encoded(self):
         for index in range(13):

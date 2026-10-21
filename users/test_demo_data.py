@@ -8,7 +8,6 @@ from django.test import TestCase, override_settings
 
 from projects.models import Project
 from users.models import Skill
-
 from .management.commands.create_demo_data import DEMO_USERS
 
 User = get_user_model()

@@ -4,8 +4,8 @@ from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
 from django.urls import Resolver404, resolve, reverse
 
-from core.constants import STATUS_MAX_LENGTH, ProjectStatus
 from core.validators import validate_github_url
+from projects.constants import ProjectStatus
 from projects.forms import ProjectForm
 from projects.models import Project
 from users.forms import ProfileForm
@@ -28,7 +28,7 @@ class ReviewRegressionTests(SimpleTestCase):
     def test_status_choices_and_field_sizes_use_constants(self):
         field = Project._meta.get_field("status")
         self.assertEqual(field.default, ProjectStatus.OPEN)
-        self.assertEqual(field.max_length, STATUS_MAX_LENGTH)
+        self.assertEqual(field.max_length, max(len(value) for value in ProjectStatus.values))
         self.assertEqual(field.choices, ProjectStatus.choices)
         self.assertEqual(Project(status=ProjectStatus.CLOSED).get_status_display(), "Закрыт")
 
@@ -42,7 +42,7 @@ class ReviewRegressionTests(SimpleTestCase):
 
     def test_github_validator_is_shared_and_rejects_lookalike_hosts(self):
         for url in ("https://github.com/example", "http://github.com/example/repo", ""):
-            validate_github_url(url)
+            self.assertEqual(validate_github_url(url), url)
             for form_class in (ProfileForm, ProjectForm):
                 form = form_class()
                 form.cleaned_data = {"github_url": url}

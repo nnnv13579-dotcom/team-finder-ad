@@ -44,6 +44,49 @@ class ProjectTests(TestCase):
         self.assertTemplateUsed(response, "projects/project-details.html")
         self.assertNotContains(response, self.delete_url)
 
+    def test_empty_list_creation_link_for_guest_and_user(self):
+        self.project.delete()
+        for authenticated in (False, True):
+            with self.subTest(authenticated=authenticated):
+                client = Client()
+                if authenticated:
+                    client.force_login(self.owner)
+                response = client.get(reverse("projects:list"))
+                self.assertContains(
+                    response,
+                    f'<a href="{self.create_url}" class="black-button">+ Создать проект</a>',
+                    html=True,
+                )
+                self.assertNotContains(response, "window.location.href=''")
+                target = client.get(self.create_url)
+                if authenticated:
+                    self.assertEqual(target.status_code, 200)
+                else:
+                    self.assertRedirects(
+                        target, reverse("users:login") + "?next=" + self.create_url,
+                    )
+
+    def test_author_avatar_and_name_link_to_profile(self):
+        profile_url = reverse("users:profile", args=[self.owner.id])
+        for authenticated in (False, True):
+            with self.subTest(authenticated=authenticated):
+                client = Client()
+                if authenticated:
+                    client.force_login(self.other)
+                response = client.get(reverse("projects:list"))
+                self.assertContains(
+                    response,
+                    f'<a href="{profile_url}"><img src="{self.owner.avatar.url}" '
+                    'alt="Аватар" class="avatar"></a>',
+                    html=True,
+                )
+                self.assertContains(
+                    response,
+                    f'<a href="{profile_url}">{self.owner.get_full_name()}</a>',
+                    html=True,
+                )
+                self.assertEqual(client.get(profile_url).status_code, 200)
+
     def test_list_pagination_and_order(self):
         created_at = timezone.now()
         for index in range(12):

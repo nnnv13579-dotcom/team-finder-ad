@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from core.constants import ProjectStatus
+from projects.constants import ProjectStatus
 from projects.models import Project
 from users.models import Skill
 

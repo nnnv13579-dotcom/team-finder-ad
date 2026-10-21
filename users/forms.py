@@ -1,10 +1,31 @@
 from django import forms
 from django.contrib.auth import authenticate, get_user_model, password_validation
 
-from core.constants import EMAIL_MAX_LENGTH, NAME_MAX_LENGTH, PHONE_DIGITS
-from core.validators import normalize_phone, validate_github_url
+from core.validators import validate_github_url
+from projects.constants import EMAIL_MAX_LENGTH, PHONE_DIGITS
+from .constants import NAME_MAX_LENGTH
+from .validators import normalize_phone
 
 User = get_user_model()
+
+
+class SkillInputForm(forms.Form):
+    skill_id = forms.IntegerField(min_value=1, required=False)
+    name = forms.CharField(max_length=NAME_MAX_LENGTH, required=False)
+
+    def clean_name(self):
+        if "name" in self.data and not isinstance(self.data["name"], str):
+            raise forms.ValidationError("Название навыка должно быть строкой.")
+        return self.cleaned_data["name"]
+
+    def clean(self):
+        data = super().clean()
+        if ("skill_id" in self.data) == ("name" in self.data):
+            raise forms.ValidationError("Передайте skill_id или name.")
+        field = "skill_id" if "skill_id" in self.data else "name"
+        if field in data and not data[field]:
+            self.add_error(field, "Это поле обязательно.")
+        return data
 
 
 class RegistrationForm(forms.Form):
@@ -95,5 +116,4 @@ class ProfileForm(forms.ModelForm):
 
     def clean_github_url(self):
         url = self.cleaned_data["github_url"]
-        validate_github_url(url)
-        return url
+        return validate_github_url(url)

@@ -1,6 +1,5 @@
 {% extends 'base.html' %}
 {% load static %}
-{% url 'users:list' as user_list_url %}
 
 {% block title %}Участники{% endblock %}
 
@@ -10,6 +9,7 @@
 {% endblock %}
 
 {% block content %}
+{% url 'users:list' as user_list_url %}
 <div class="project-container">
     <div class="project-header">
         <div>
@@ -45,7 +45,9 @@
                 {% endif %}
             </div>
             <div class="participant-info">
-                <h3 class="participant-name">{{ participant.name }} {{ participant.surname }}</h3>
+                <h3 class="participant-name">
+                    <a href="{% url 'users:profile' participant.id %}">{{ participant.name }} {{ participant.surname }}</a>
+                </h3>
                 <p class="participant-role">{{ participant.about|truncatechars:80 }}</p>
                 <div class="participant-skills">
                     {% for skill in participant.skills.all %}<span>{{ skill.name }}</span> {% endfor %}

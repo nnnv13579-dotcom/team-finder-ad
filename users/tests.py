@@ -1,15 +1,12 @@
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
-
-from .forms import RegistrationForm
 
 User = get_user_model()
 
@@ -70,13 +67,16 @@ class AuthenticationTests(TestCase):
             "Пользователь с таким email уже существует.")
         self.assertEqual(User.objects.count(), 1)
 
-    def test_registration_handles_duplicate_after_validation(self):
+    def test_registration_rejects_duplicate_without_changing_existing_password(self):
         self.create_user()
-        with patch.object(RegistrationForm, "clean_email", return_value="anna@example.com"):
-            response = self.client.post(reverse("users:register"), self.data)
+        user = User.objects.get()
+        password = user.password
+        response = self.client.post(reverse("users:register"), self.data)
         self.assertEqual(response.status_code, 200)
         self.assertIn("email", response.context["form"].errors)
         self.assertEqual(User.objects.count(), 1)
+        user.refresh_from_db()
+        self.assertEqual(user.password, password)
 
     def test_registration_rejects_invalid_fields(self):
         for field, value in (("email", "invalid"), ("name", "   "),

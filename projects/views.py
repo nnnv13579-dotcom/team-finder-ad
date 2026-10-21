@@ -10,8 +10,8 @@ from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
-from core.constants import PAGE_SIZE, ProjectStatus
-
+from core.constants import PAGE_SIZE
+from .constants import ProjectStatus
 from .forms import ProjectForm
 from .models import Project
 
@@ -49,7 +49,7 @@ class OwnerRequiredMixin(LoginRequiredMixin):
     def get_object(self, queryset=None):
         project = super().get_object(queryset)
         if project.owner != self.request.user:
-            raise PermissionDenied
+            raise PermissionDenied("Изменять и удалять проект может только его владелец.")
         return project
 
 
@@ -71,10 +71,7 @@ class ProjectDeleteView(OwnerRequiredMixin, DeleteView):
 @login_required
 def project_action(request, project_id, action):
     with transaction.atomic():
-        project = get_object_or_404(
-            Project.objects.select_related("owner").select_for_update(of=("self",)),
-            id=project_id,
-        )
+        project = get_object_or_404(Project, id=project_id)
         if action == "complete":
             if project.owner != request.user:
                 return JsonResponse(
@@ -89,12 +86,12 @@ def project_action(request, project_id, action):
             return JsonResponse(
                 {"error": "Автор остаётся участником своего проекта."}, status=HTTPStatus.FORBIDDEN
             )
-        participant = not project.participants.filter(id=request.user.id).exists()
-        if participant:
-            project.participants.add(request.user)
-        else:
+        is_participant = project.participants.filter(id=request.user.id).exists()
+        if is_participant:
             project.participants.remove(request.user)
+        else:
+            project.participants.add(request.user)
         return JsonResponse({
-            "status": "ok", "participant": participant,
+            "status": "ok", "participant": not is_participant,
             "participants_count": project.participants.count(),
         })

@@ -1,6 +1,5 @@
 {% extends 'base.html' %}
 {% load static %}
-{% url 'projects:create' as create_project_url %}
 
 {% block title %}Актуальные проекты{% endblock %}
 
@@ -10,6 +9,7 @@
 
 {% with page_id="projects-list" %}
 {% block content %}
+{% url 'projects:create' as create_project_url %}
 <div class="project-container">
     <div class="project-header">
         <h2 class="project-title">Актуальные проекты</h2>

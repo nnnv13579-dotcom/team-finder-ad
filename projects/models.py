@@ -2,7 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.urls import reverse
 
-from core.constants import PROJECT_NAME_MAX_LENGTH, STATUS_MAX_LENGTH, ProjectStatus
+from .constants import PROJECT_NAME_MAX_LENGTH, ProjectStatus
 
 
 class Project(models.Model):
@@ -11,7 +11,8 @@ class Project(models.Model):
     github_url = models.URLField("Ссылка на GitHub", blank=True)
     created_at = models.DateTimeField("Дата создания", auto_now_add=True)
     status = models.CharField(
-        "Статус", max_length=STATUS_MAX_LENGTH, choices=ProjectStatus.choices,
+        "Статус", max_length=max(len(value) for value in ProjectStatus.values),
+        choices=ProjectStatus.choices,
         default=ProjectStatus.OPEN,
     )
     owner = models.ForeignKey(

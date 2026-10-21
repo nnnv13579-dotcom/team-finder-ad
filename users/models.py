@@ -8,17 +8,10 @@ from django.core.files.base import ContentFile
 from django.db import models
 from PIL import Image, ImageDraw, ImageFont
 
-from core.constants import (
-    ABOUT_MAX_LENGTH,
-    AVATAR_FONT_SIZE,
-    AVATAR_SIZE,
-    EMAIL_MAX_LENGTH,
-    NAME_MAX_LENGTH,
-    PHONE_MAX_LENGTH,
-)
-from core.validators import normalize_phone
-
+from projects.constants import ABOUT_MAX_LENGTH, EMAIL_MAX_LENGTH, PHONE_MAX_LENGTH
+from .constants import AVATAR_FONT_SIZE, AVATAR_SIZE, NAME_MAX_LENGTH
 from .managers import UserManager
+from .validators import normalize_phone
 
 
 class User(AbstractUser):
